@@ -53,6 +53,11 @@ MIS_HW3_TRY3/
 │   ├── db.py               # Connection selection (SQLite or PostgreSQL)
 │   └── schema.sql          # SQLite schema for local dev
 ├── docker-compose.yml      # Three-service local deployment
+├── .github/
+│   └── workflows/
+│       └── ci-cd.yml       # CI smoke tests + GHCR image deployment
+├── tests/
+│   └── test_api.py         # API smoke tests
 ├── requirements.txt
 └── run.py                  # Backend-only local dev entry point
 ```
@@ -75,6 +80,33 @@ docker compose logs -f          # Follow all logs
 docker compose down             # Stop containers, keep database volume
 docker compose down -v          # Stop containers and delete database volume
 ```
+
+## Continuous integration and deployment
+
+`.github/workflows/ci-cd.yml` runs on pull requests to `main`, pushes to `main`, and manual dispatch.
+
+- **CI job** installs dependencies, runs the API smoke tests, checks the frontend JavaScript, validates and builds the Compose stack, starts all three containers, and verifies the API through the Nginx proxy.
+- **Deployment job** runs after CI passes on pushes to `main`. It publishes the frontend, backend, and database images to GitHub Container Registry with `latest` and commit-SHA tags.
+
+Published images:
+
+```
+ghcr.io/oji55/mis_hw3-frontend:latest
+ghcr.io/oji55/mis_hw3-backend:latest
+ghcr.io/oji55/mis_hw3-db:latest
+```
+
+## Deploy from a fresh clone
+
+A collaborator can deploy the whole application with only Docker and Git:
+
+```powershell
+git clone https://github.com/oji55/MIS_HW3.git
+cd MIS_HW3
+docker compose up --build
+```
+
+Then open <http://localhost:8081>. No local Python or database setup is required.
 
 ## Local development without Docker (API only)
 
