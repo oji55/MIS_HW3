@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taskly — Simple To-Do List</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div class="logo">✓</div>
+      <div>
+        <h1>Taskly</h1>
+        <p>A simple place to get things done.</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <form id="add-form" class="add-form" autocomplete="off">
+        <input id="new-task" type="text" maxlength="200" placeholder="What needs to be done?" aria-label="New task title" required />
+        <button type="submit" class="btn btn-primary">Add Task</button>
+      </form>
+
+      <div class="toolbar">
+        <div class="filters" role="tablist" aria-label="Filter tasks">
+          <button class="filter active" data-filter="all" role="tab" aria-selected="true">All</button>
+          <button class="filter" data-filter="active" role="tab" aria-selected="false">Active</button>
+          <button class="filter" data-filter="completed" role="tab" aria-selected="false">Completed</button>
+        </div>
+        <span id="summary" class="summary">0 tasks</span>
+      </div>
+
+      <ul id="task-list" class="task-list" aria-live="polite"></ul>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <div class="empty-icon">📝</div>
+        <p>No tasks here yet.</p>
+        <span>Add one above to get started.</span>
+      </div>
+    </section>
+
+    <footer class="app-footer">Frontend · Backend API · SQLite database</footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
