@@ -1,18 +1,18 @@
-"""Backend API layer: HTTP routes only; all persistence goes through the repository."""
+"""Backend API layer: HTTP routes only; the frontend and database are separate services."""
 
-from pathlib import Path
-
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request
 
 from backend import repository
 from database.db import init_db
 
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
-
 
 def create_app():
     init_db()
-    app = Flask(__name__, static_folder=None)
+    app = Flask(__name__)
+
+    @app.get("/health")
+    def health():
+        return jsonify({"status": "ok"})
 
     @app.get("/api/tasks")
     def list_tasks():
@@ -57,14 +57,6 @@ def create_app():
         if not repository.delete_task(task_id):
             return jsonify({"error": "Task not found"}), 404
         return "", 204
-
-    @app.get("/")
-    def serve_index():
-        return send_from_directory(FRONTEND_DIR, "index.html")
-
-    @app.get("/<path:filename>")
-    def serve_static(filename):
-        return send_from_directory(FRONTEND_DIR, filename)
 
     return app
 

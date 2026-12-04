@@ -1,57 +1,98 @@
 # Taskly — Simple To-Do List
 
-A minimal to-do application with a clear separation between frontend, backend API, and database. It runs entirely on a local server.
+A small to-do application split into three independently containerized components: a static frontend, a backend REST API, and a PostgreSQL database.
 
 ## Features
 
 - Add a task
-- View all tasks (with All / Active / Completed filters)
+- View all tasks (All / Active / Completed filters)
 - Edit a task title
 - Delete a task
-- Mark a task as complete or active
+- Mark a task complete or active
 
 ## Architecture
 
 ```
+Browser
+   |
+   | http://localhost:8081
+   v
++---------------------------+        /api/*         +---------------------------+
+| frontend container        | -------------------> | backend container         |
+| Nginx :80                 |                      | Flask + Gunicorn :5000    |
+| index.html / styles.css   |                      | backend/app.py            |
+| app.js                    |                      | backend/repository.py     |
++---------------------------+                      +-------------+-------------+
+                                                                  | SQL
+                                                                  v
+                                                   +---------------------------+
+                                                   | db container              |
+                                                   | PostgreSQL 16             |
+                                                   | schema_postgres.sql       |
+                                                   | named volume: db-data     |
+                                                   +---------------------------+
+```
+
+Each component has its own Dockerfile and runs as a separate service in `docker-compose.yml` on a private bridge network. The backend contains no frontend files; the frontend contains no application logic beyond calling the API. The database is a separate PostgreSQL service with persistent storage.
+
+```
 MIS_HW3_TRY3/
-├── frontend/            # Presentation layer (HTML, CSS, JavaScript)
+├── frontend/
+│   ├── Dockerfile          # Nginx image for static UI
+│   ├── nginx.conf          # Serves UI and proxies /api to backend
 │   ├── index.html
 │   ├── styles.css
 │   └── app.js
-├── backend/             # Application/API layer (Flask)
-│   ├── app.py           # HTTP routes, validation, serves frontend
-│   └── repository.py    # Data access functions (only module using the DB)
-├── database/            # Data layer (SQLite)
-│   ├── db.py            # Connection + schema initialization
-│   ├── schema.sql       # tasks table definition
-│   └── todo.db          # Created automatically on first run (ignored by Git)
-├── run.py               # Local server entry point
-└── requirements.txt
+├── backend/
+│   ├── Dockerfile          # Flask/Gunicorn API image
+│   ├── app.py              # Routes and validation only
+│   └── repository.py       # Only module that executes SQL
+├── database/
+│   ├── Dockerfile          # PostgreSQL image with schema init
+│   ├── schema_postgres.sql
+│   ├── db.py               # Connection selection (SQLite or PostgreSQL)
+│   └── schema.sql          # SQLite schema for local dev
+├── docker-compose.yml      # Three-service local deployment
+├── requirements.txt
+└── run.py                  # Backend-only local dev entry point
 ```
 
-The browser only talks to the Flask API over HTTP. The backend never renders database rows directly; it calls `repository.py`, which is the only place SQL is executed. The SQLite file is created automatically on first run.
+## Run the full stack locally (Docker)
 
-## Run locally
-
-Requires Python 3.9+.
+Requires Docker Desktop / Docker Engine with Compose.
 
 ```powershell
-# 1. Install dependency
-python -m pip install -r requirements.txt
+docker compose up --build
+```
 
-# 2. Start the local server
+Open <http://localhost:8081>. The Nginx container serves the UI and forwards API calls to the backend container, which reads and writes the PostgreSQL container.
+
+Useful commands:
+
+```powershell
+docker compose ps               # Show running containers
+docker compose logs -f          # Follow all logs
+docker compose down             # Stop containers, keep database volume
+docker compose down -v          # Stop containers and delete database volume
+```
+
+## Local development without Docker (API only)
+
+```powershell
+python -m pip install -r requirements.txt
 python run.py
 ```
 
-Open <http://localhost:5000> in a browser. The server binds to `0.0.0.0:5000`, so it can also be reached from another device on the same network using this machine's IP address.
+This runs only the backend API on <http://localhost:5000> using a local SQLite file (`database/todo.db`, ignored by Git). Run the full stack with Docker to get the frontend as its own container.
 
 ## API endpoints
 
 | Method | Endpoint | Description |
 | ------ | -------- | ----------- |
+| GET | `/health` | Backend health check |
 | GET | `/api/tasks` | List all tasks |
 | GET | `/api/tasks/<id>` | Get one task |
 | POST | `/api/tasks` | Create a task (`{"title": "..."}`) |
-| PUT | `/api/tasks/<id>` | Edit title/completion (`{"title": "...", "completed": false}`) |
+| PUT | `/api/tasks/<id>` | Edit (`{"title": "...", "completed": false}`) |
 | PATCH | `/api/tasks/<id>/complete` | Set completion (`{"completed": true}`) |
 | DELETE | `/api/tasks/<id>` | Delete a task |
