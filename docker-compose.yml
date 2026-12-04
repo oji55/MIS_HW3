@@ -1,0 +1,58 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: taskly-frontend
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+    networks:
+      - taskly
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: taskly-backend
+    environment:
+      DATABASE_URL: postgresql://todo:todo@db:5432/todo
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - taskly
+
+  db:
+    build:
+      context: ./database
+      dockerfile: Dockerfile
+    container_name: taskly-db
+    environment:
+      POSTGRES_DB: todo
+      POSTGRES_USER: todo
+      POSTGRES_PASSWORD: todo
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U todo -d todo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - taskly
+
+volumes:
+  db-data:
+
+networks:
+  taskly:
+    driver: bridge

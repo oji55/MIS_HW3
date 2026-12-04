@@ -1,4 +1,4 @@
-"""Local server entry point: start with `python run.py`."""
+"""Backend-only local development entry point: start with `python run.py`."""
 
 from backend.app import create_app
 
